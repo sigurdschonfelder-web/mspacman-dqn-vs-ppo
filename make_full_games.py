@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Record full Ms. Pac-Man games (all lives) for trace-format runs, as MP4 videos.
 
-The KV evaluation stops each episode at the first lost life (or at 1,000 points), so the logs
-only cover one life. For each candidate episode this script
+Each logged evaluation episode is a full game, but a successful one stops at 1,000 points, so its
+log ends before game over. For each candidate episode this script
 
-  1. rebuilds the eval env and replays the logged actions of that episode (life 1), checking
-     every reward against the trace and the model's Q-values / action probabilities against the
-     logged ones, so we know the env and the observation pipeline match the original eval;
-  2. lets the saved model keep playing the same game until game over (DQN greedy, PPO sampled,
-     as in the eval);
+  1. rebuilds the eval env and replays the logged actions of that episode, checking every reward
+     against the trace and the model's Q-values / action probabilities against the logged ones,
+     so we know the env and the observation pipeline match the original eval;
+  2. if the log ended before game over (a success), lets the saved model keep playing the same
+     game until game over (DQN greedy, PPO sampled, as in the eval);
   3. ranks the candidates by full-game score and renders the best, median and worst as MP4.
 
 Output: <out>/<setting>_<AGENT>_<label>.mp4 and <out>/manifest.json
@@ -91,7 +91,7 @@ def reach_episode(env, trace_dir, seed, episode):
 
 
 def play_full_game(model, algo, env, trace_dir, seed, episode):
-    """Return a dict with the full action list and stats. Life 1 = the logged episode."""
+    """Return a dict with the full action list and stats. The first logged_len actions are the log."""
     obs = reach_episode(env, trace_dir, seed, episode)
     stack = Stack(obs)
     logged_actions, logged_rewards = load_trace(trace_dir, seed, episode)
@@ -101,7 +101,7 @@ def play_full_game(model, algo, env, trace_dir, seed, episode):
     actions, score, life_scores, lives = [], 0.0, [], ale.lives()
     reward_ok, max_score_diff = True, 0.0
 
-    for i, a in enumerate(logged_actions):  # life 1, replayed from the log
+    for i, a in enumerate(logged_actions):  # the logged episode, replayed
         sc = action_scores(model, algo, stack)
         max_score_diff = max(max_score_diff, float(np.abs(sc - logged_scores[i]).max()))
         obs, r, term, trunc, _ = env.step(int(a))
@@ -219,7 +219,7 @@ def main():
                 print(f"[failed] {name} on {s}: {e}", flush=True)
                 continue
             videos += res; summaries.append(summ)
-            print(f"{name} on {s}: {summ['candidates']} full games, life 1 rewards match "
+            print(f"{name} on {s}: {summ['candidates']} full games, logged rewards match "
                   f"{summ['life1_rewards_match']}/{summ['candidates']}, max Q/prob diff "
                   f"{summ['life1_max_score_diff']:.1e}; picked " +
                   ", ".join(f"{v['label']} {v['score']:.0f}" for v in res), flush=True)

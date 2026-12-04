@@ -1,0 +1,12 @@
+{
+  "run": "A_ppo_seed0_gamma_0.9",
+  "mode": "greedy",
+  "distinct_games": 30,
+  "episodes": 200,
+  "success_rate": 0.245,
+  "failure_rate": 0.755,
+  "timeout_rate": 0.0,
+  "mean_return": 909.3,
+  "len_success": 567.8163265306123,
+  "len_failure": 773.7417218543046
+}

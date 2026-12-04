@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="DQN vs PPO on Ms. Pac-Man: 80 agents trained for 1M steps, statistical comparison, mirrored-maze robustness, hyperparameter sweep and full-game replays.">
+<meta name="description" content="DQN vs PPO on Ms. Pac-Man: 100 agents trained for 1M steps, statistical comparison, an unseen-maze test, a hyperparameter sweep, two evaluation modes and full-game replays.">
 <style>
 /* base reset (the artifact viewer adds this itself) */
 *, *::before, *::after { box-sizing: border-box; }
@@ -74,6 +74,8 @@ section { display: grid; gap: 18px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .sw.dqn { background: var(--dqn); } .sw.ppo { background: var(--ppo); }
+.sw.ring { background: var(--panel); box-shadow: inset 0 0 0 2px var(--ink-3); }
+.sw.dqn-ring { box-shadow: inset 0 0 0 2px var(--dqn); } .sw.ppo-ring { box-shadow: inset 0 0 0 2px var(--ppo); }
 .sw.line { width: 16px; height: 2px; border-radius: 1px; background: var(--wall); }
 .sw.rand { width: 16px; height: 2px; border-radius: 1px; background: var(--ink-3); }
 .chart { width: 100%; overflow-x: auto; }
@@ -156,8 +158,8 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
     <div class="hero-grid">
       <div class="stack">
         <div class="eyebrow">ALE/MsPacman-v5 · DQN vs PPO · 1M steps per agent</div>
-        <h1>DQN scores higher on the maze it trained on. <span class="y">PPO holds up better when the maze is mirrored.</span></h1>
-        <p class="lede">We trained DQN and PPO agents on Ms. Pac-Man for a million steps each, with five seeds per configuration, and evaluated every agent on 200 episodes. DQN scores 11–26% more than PPO on settings A–C, but only the gap on A is clearly larger than the seed-to-seed noise. On a vertically mirrored maze DQN loses more than half its score, while PPO loses 15%. Each evaluation episode is one life, and it counts as a success at 1,000 points.</p>
+        <h1>DQN scores higher on the maze it trained on. <span class="y">PPO keeps more of its score on a new maze.</span></h1>
+        <p class="lede">We trained DQN and PPO agents on Ms. Pac-Man for a million steps each, with five seeds per configuration, and evaluated every agent on 200 episodes. DQN scores 11–26% more than PPO on settings A–C, but only the gap on A is clearly larger than the seed-to-seed noise. On the game's second maze, which no agent trained on, DQN loses more than half its score and PPO 15%. DQN is evaluated greedily and PPO by sampling, so this alone does not show that PPO generalises better. Each evaluation episode is a full game of three lives, and it counts as a success when the score reaches 1,000.</p>
       </div>
       <figure class="cabinet" id="hero-fig">
         <video id="hero-vid" muted autoplay loop playsinline width="320" height="452" aria-label="A PPO agent playing a full game of Ms. Pac-Man"></video>
@@ -171,8 +173,8 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
 
   <section aria-labelledby="h-setup">
     <div class="eyebrow">The experiment</div>
-    <h2 id="h-setup">One life, 1,000 points to win</h2>
-    <p class="lede">We compare the two agents across four environment settings. A, B and C are each used for training and evaluation. D tests the agents trained on B on a maze they have never seen. Every evaluation episode ends at the first lost life, at 1,000 points (success), or after 5,000 steps (timeout).</p>
+    <h2 id="h-setup">Three lives, 1,000 points to win</h2>
+    <p class="lede">We compare the two agents across four environment settings. A, B and C are each used for training and evaluation. D tests the agents trained on B on the game's second maze layout, which they never saw. Every evaluation episode is a full game: it ends when the score reaches 1,000 (success), when the last life is lost (failure), or after 5,000 steps (timeout).</p>
     <div class="settings" id="settings"></div>
     <div class="panel">
       <div class="panel-head"><h3>Method at a glance</h3></div>
@@ -219,19 +221,26 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
   <div class="pellets" aria-hidden="true"></div>
 
   <section aria-labelledby="h-det">
-    <div class="eyebrow">Greedy vs sampled</div>
-    <h2 id="h-det">Greedy DQN replays the same few games</h2>
-    <p class="lede">Without sticky actions (setting A) the game is deterministic, so a greedy agent can only vary through the random no-op start. Greedy DQN played about 26 different games in 200 episodes. Each seed then either wins almost every time or almost never, which makes the five-seed average jumpy. Sampled PPO plays a new game nearly every episode.</p>
+    <div class="eyebrow">Evaluation mode</div>
+    <h2 id="h-det">How we evaluate changes which agent looks better</h2>
+    <p class="lede">Without sticky actions (setting A) the game is deterministic, so a greedy agent varies only through the random no-op start. Greedy DQN plays about 26 different games in 200 episodes, and each seed either wins almost every time or almost never. We evaluated every agent in the sweep a second time, without further training: DQN with 5% random actions, PPO greedily.</p>
     <div class="two">
+      <div class="panel">
+        <div class="panel-head"><h3>DQN: greedy → ε = 0.05</h3><div class="legend"><span><i class="sw dqn"></i>greedy (main evaluation)</span><span><i class="sw ring dqn-ring"></i>ε = 0.05</span></div></div>
+        <div class="chart" id="c-modes-dqn"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>PPO: sampled → greedy</h3><div class="legend"><span><i class="sw ppo"></i>sampled (main evaluation)</span><span><i class="sw ring ppo-ring"></i>greedy</span></div></div>
+        <div class="chart" id="c-modes-ppo"></div>
+      </div>
+    </div>
+    <p class="note">Mean success over five agents per mode. Right-hand labels: seed SD (n − 1) of the success rate, main evaluation → second mode. Hover a row for every seed and the number of distinct games out of 200.</p>
+    <div class="two">
+      <ul class="findings" id="modes-findings"></ul>
       <div class="panel">
         <div class="panel-head"><h3>Distinct games out of 200</h3><div class="legend"><span><i class="sw dqn"></i>DQN</span><span><i class="sw ppo"></i>PPO</span></div></div>
         <div class="chart" id="c-distinct"></div>
-        <p class="note">A game is an exact (score, length) pair, averaged over five seeds.</p>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h3>DQN on A with a little randomness</h3></div>
-        <div class="chart" id="c-eps"></div>
-        <p class="note" id="eps-note"></p>
+        <p class="note">Base agents in their main evaluation mode. A game is an exact (score, length) pair, averaged over five seeds.</p>
       </div>
     </div>
   </section>
@@ -258,8 +267,8 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
 
   <section aria-labelledby="h-shift">
     <div class="eyebrow">Robustness · setting D</div>
-    <h2 id="h-shift">The mirrored maze breaks DQN more than PPO</h2>
-    <p class="lede">The B agents were evaluated on a vertically mirrored maze, with UP and DOWN swapped so the controls still match what the agent sees. Both agents lose score. DQN loses far more.</p>
+    <h2 id="h-shift">The unseen maze hurts DQN more than PPO</h2>
+    <p class="lede">The B agents were also evaluated on the game's second maze layout, without further training. Both agents lose score, and DQN loses far more. DQN is evaluated greedily and PPO by sampling, and sampling helps an agent break out of repeated loops, so this does not show that PPO generalises better in general.</p>
     <div class="panel">
       <div class="panel-head">
         <h3>Per-seed mean score, B → D</h3>
@@ -275,12 +284,12 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
   <section aria-labelledby="h-hp">
     <div class="eyebrow">Hyperparameter sweep · setting A</div>
     <h2 id="h-hp">A shorter horizon more than doubled PPO's success</h2>
-    <p class="lede">Each row changes one hyperparameter and trains five fresh seeds on setting A. The shaded column is the baseline's 95% interval for success rate. PPO with γ = 0.9 reached 74% success, ahead of every other configuration including greedy DQN, and its seeds agree closely.</p>
+    <p class="lede">Each row changes one hyperparameter and trains five fresh seeds on setting A. The shaded column is the baseline's 95% interval for success rate. PPO with γ = 0.9 reached 74% success with the smallest seed spread we tested. DQN fails completely with a learning rate of 2.5e-3 or with γ = 0.999.</p>
     <div class="two">
       <div class="panel"><div class="panel-head"><h3>PPO</h3><span class="note">baseline lr 2.5e-4 · γ 0.99 · ent 0.01 · 4 epochs</span></div><div class="chart" id="c-hp-ppo"></div></div>
-      <div class="panel"><div class="panel-head"><h3>DQN</h3><span class="note">baseline explore fraction 0.2</span></div><div class="chart" id="c-hp-dqn"></div></div>
+      <div class="panel"><div class="panel-head"><h3>DQN</h3><span class="note">baseline lr 2.5e-4 · γ 0.99 · explore 0.2</span></div><div class="chart" id="c-hp-dqn"></div></div>
     </div>
-    <p class="note">Right-hand labels: change in success rate vs baseline (percentage points) and the Holm-corrected p-value over all 10 comparisons. γ = 0.9 has raw p = 0.012 but 0.12 after correction. The lower learning rate and the single epoch cost about 190 points of mean score (raw p ≈ 0.014 each).</p>
+    <p class="note" id="hp-note"></p>
   </section>
 
   <div class="pellets" aria-hidden="true"></div>
@@ -288,7 +297,7 @@ footer { padding-block: 24px 64px; color: var(--ink-3); font-size: .82rem; displ
   <section aria-labelledby="h-gal">
     <div class="eyebrow">Replays</div>
     <h2 id="h-gal">Watch a whole game</h2>
-    <p class="lede">Each video is one full game, all three lives, with DQN and PPO side by side. Life 1 is the logged evaluation episode, replayed and checked step by step against the log. After that, the same saved model keeps playing to game over: DQN greedily, PPO by sampling, as in the evaluation. In most of these games, lives 2 and 3 add only a few hundred points.</p>
+    <p class="lede">Each video is one full game, all three lives, with DQN and PPO side by side. Failed games are logged in full, and the video replays the logged actions, checked step by step against the log. A successful evaluation episode stops at 1,000 points, so from there the same saved model keeps playing to game over: DQN greedily, PPO by sampling, as in the evaluation.</p>
     <div class="controls">
       <div class="seg" role="group" aria-label="Setting" id="seg-gal"></div>
       <div class="seg" role="group" aria-label="Which game" id="seg-pick"></div>
@@ -414,7 +423,7 @@ function render(D) {
   const trainH = D.runs.reduce((a, r) => a + r.runtime_s, 0) / 3600;
   const [dA, pA] = main("A");
   $("tiles").innerHTML = [
-    [D.runs.length, "trained agents (16 configs × 5 seeds)"],
+    [D.runs.length, `trained agents (${new Set(D.runs.map(r => r.group)).size} configs × 5 seeds)`],
     [D.n_episodes_total.toLocaleString("en-US"), "evaluation episodes"],
     [`${pct(dA.success)} / ${pct(pA.success)}`, "success on A, DQN / PPO; PPO with γ 0.9 reaches " + pct(G("PPO_A_gamma_0.9", "A").success)],
     [trainH.toFixed(0) + " h", "of training compute. PPO needs " + fmt(pA.runtime_min) + " min per run, DQN " + fmt(dA.runtime_min)],
@@ -425,7 +434,7 @@ function render(D) {
     A: { sticky: 0, pen: 0, maze: "normal", txt: "Deterministic controls. No reward changes." },
     B: { sticky: .25, pen: 0, maze: "normal", txt: "Baseline. A quarter of actions repeat the previous one." },
     C: { sticky: .25, pen: .01, maze: "normal", txt: "B plus a 0.01 penalty per step in training (rewards are clipped to ±1 there)." },
-    D: { sticky: .25, pen: 0, maze: "mirrored", txt: "Evaluation only. B agents on a vertically mirrored maze, UP and DOWN swapped." },
+    D: { sticky: .25, pen: 0, maze: "second", txt: "Evaluation only. B agents on the game's second maze layout, never seen in training." },
   };
   $("settings").innerHTML = Object.entries(S).map(([k, s]) => `
     <div class="setting"><span class="k">${k}</span>
@@ -434,10 +443,11 @@ function render(D) {
   const proto = [
     ["Training", "1,000,000 environment steps per agent, 5 training seeds per configuration. PPO collects experience from 8 parallel environments, DQN from one."],
     ["Observation", "RGB frames resized to 84×84, 4 frames stacked"],
-    ["Evaluation episode", "One life. Ends at the first lost life, at 1,000 points (success), or after 5,000 steps (timeout)."],
+    ["Evaluation episode", "A full game of three lives. Ends at 1,000 points (success), when the last life is lost (failure), or after 5,000 steps (timeout)."],
     ["Evaluation set", "200 episodes per agent: 50 back to back on each of the env seeds 1000–1003"],
     ["Policy at test time", "DQN takes the action with the highest Q-value. PPO samples from its action distribution, as in training."],
-    ["Hyperparameter sweep", "On setting A, one hyperparameter changed at a time, 5 seeds each"],
+    ["Hyperparameter sweep", "On setting A, one hyperparameter changed at a time, 5 seeds each: 6 DQN and 8 PPO variants"],
+    ["Second evaluation mode", "Every agent in the sweep was evaluated again without further training: DQN with 5% random actions (ε = 0.05), PPO greedily"],
     ["Baseline", "A uniformly random agent, 200 episodes on B and on D"],
   ];
   $("t-protocol").innerHTML = `<tbody>` +
@@ -548,29 +558,47 @@ function render(D) {
       hover(b, `<div class="h">${g.agent} on ${s} (${g.policy})</div>${g.distinct} distinct games per 200 episodes`);
     });
   })();
-  (function eps() {
-    const cols = [["greedy", "greedy"], ["eps0.01", "ε = 0.01"], ["eps0.05", "ε = 0.05"]];
-    const W = 440, H = 280, top = 18, bottom = 34, left = 46, right = 20;
-    const sv = svg(W, H, $("c-eps"));
-    const xs = cols.map((_, i) => left + 30 + i * (W - left - right - 60) / 2);
-    const y = lin(0, 1, H - bottom, top);
-    [0, .25, .5, .75, 1].forEach(v => {
-      el("line", { x1: left, x2: W - right, y1: y(v), y2: y(v), stroke: "var(--line)" }, sv);
-      text(sv, left - 6, y(v) + 4, Math.round(v * 100) + "%", { "text-anchor": "end" });
+  const hpLabel = g => {
+    const m = g.match(/^(DQN|PPO)_A_(.+)_([^_]+)$/);
+    const names = { learning_rate: "learning rate", exploration_fraction: "explore fraction", gamma: "γ", ent_coef: "entropy coef", n_epochs: "epochs" };
+    return `${names[m[2]] || m[2]} ${m[3]}`;
+  };
+  const modeLabel = { greedy: "greedy", sampled: "sampled", "eps0.05": "ε = 0.05" };
+  ["DQN", "PPO"].forEach(a => {
+    const rows = D.eval_modes.filter(e => e.agent === a)
+      .sort((p, q) => (q.tag === MAIN) - (p.tag === MAIN) || q.modes[q.primary].success - p.modes[p.primary].success);
+    const W = 440, rowH = 30, top = 8, left = 140, right = 112, H = top + rows.length * rowH + 26;
+    const sv = svg(W, H, $(`c-modes-${a.toLowerCase()}`));
+    const x = lin(0, 1, left, W - right);
+    for (let v = 0; v <= 1.0001; v += .25) {
+      el("line", { x1: x(v), x2: x(v), y1: top, y2: H - 22, stroke: "var(--line)" }, sv);
+      text(sv, x(v), H - 6, Math.round(v * 100) + "%", { "text-anchor": "middle" });
+    }
+    rows.forEach((e, i) => {
+      const cy = top + i * rowH + rowH / 2, p = e.modes[e.primary], o = e.modes[e.other];
+      text(sv, 6, cy + 4, e.tag === MAIN ? "default" : hpLabel(e.group), { class: e.tag === MAIN ? "lab strong" : "lab" });
+      el("line", { x1: x(p.success), x2: x(o.success), y1: cy, y2: cy, stroke: C[a], "stroke-width": 2, opacity: .5 }, sv);
+      el("circle", { cx: x(o.success), cy, r: 5, fill: "var(--panel)", stroke: C[a], "stroke-width": 2.5 }, sv);
+      el("circle", { cx: x(p.success), cy, r: 5.5, fill: C[a], stroke: "var(--panel)", "stroke-width": 2 }, sv);
+      text(sv, W - right + 10, cy + 4, `SD ${p.sd.toFixed(2)} → ${o.sd.toFixed(2)}`, { class: "lab" });
+      const seeds = s => s.seed_success.map(v => pct(v)).join(", ");
+      const hit = el("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" }, sv);
+      hover(hit, `<div class="h">${a} · ${e.tag === MAIN ? "default" : hpLabel(e.group)}</div>${modeLabel[e.primary]}: ${pct(p.success)} ± ${pct(p.sd)}, ${Math.round(p.distinct)} games<br><span style="color:var(--ink-3)">seeds ${seeds(p)}</span><br>${modeLabel[e.other]}: ${pct(o.success)} ± ${pct(o.sd)}, ${Math.round(o.distinct)} games<br><span style="color:var(--ink-3)">seeds ${seeds(o)}</span>`);
     });
-    cols.forEach(([, l], i) => text(sv, xs[i], H - 10, l, { "text-anchor": "middle", class: "lab" }));
-    D.diagnostic.forEach(r => {
-      const vals = cols.map(([k]) => r[k] && r[k].success);
-      el("path", { d: "M" + vals.map((v, i) => `${xs[i]},${y(v)}`).join(" L"), fill: "none", stroke: "var(--dqn)", "stroke-width": 2, opacity: .75, "stroke-linejoin": "round" }, sv);
-      vals.forEach((v, i) => {
-        const c = el("circle", { cx: xs[i], cy: y(v), r: 4.5, fill: "var(--dqn)", stroke: "var(--panel)", "stroke-width": 2 }, sv);
-        const k = cols[i][0];
-        hover(c, `<div class="h">${r.run} · ${cols[i][1]}</div>success ${pct(v)}<br>mean ${fmt(r[k].mean)} · ${r[k].distinct} distinct games`);
-      });
-    });
-    const mean = k => D.diagnostic.reduce((a, r) => a + r[k].success, 0) / D.diagnostic.length;
-    const sd = k => { const m = mean(k); return Math.sqrt(D.diagnostic.reduce((a, r) => a + (r[k].success - m) ** 2, 0) / (D.diagnostic.length - 1)); };
-    $("eps-note").textContent = `Each line is one DQN seed. Mean success: greedy ${pct(mean("greedy"))} (seed SD ${pct(sd("greedy"))}), ε = 0.01 ${pct(mean("eps0.01"))}, ε = 0.05 ${pct(mean("eps0.05"))} (seed SD ${pct(sd("eps0.05"))}). A little randomness costs the best seeds a few wins and makes the five seeds agree.`;
+  });
+  (function modesFindings() {
+    const em = (a, tag) => D.eval_modes.find(e => e.agent === a && e.tag === tag);
+    const dq = em("DQN", MAIN), pp = em("PPO", MAIN), pg = em("PPO", "gamma_0.9");
+    const s2 = i => pct(dq.modes["eps0.05"].seed_success[i]);
+    const worse = D.eval_modes.filter(e => e.agent === "PPO" && e.modes.greedy.success < e.modes.sampled.success).length;
+    const nPPO = D.eval_modes.filter(e => e.agent === "PPO").length;
+    const ppoSD = pp.modes.sampled.sd, dqnEps = dq.modes["eps0.05"].sd;
+    $("modes-findings").innerHTML = [
+      `<strong>DQN's seed differences mostly come from greedy evaluation.</strong> With ε = 0.05 the default agents keep about the same mean (${pct(dq.modes.greedy.success)} → ${pct(dq.modes["eps0.05"].success)}), but the seed SD falls from ${dq.modes.greedy.sd.toFixed(2)} to ${dqnEps.toFixed(2)}, and seed 2 goes from ${pct(dq.modes.greedy.seed_success[2])} to ${s2(2)}.`,
+      `<strong>PPO needs sampling.</strong> Greedy PPO is worse in ${worse} of ${nPPO} configurations: the default drops from ${pct(pp.modes.sampled.success)} to ${pct(pp.modes.greedy.success)} and plays only ${Math.round(pp.modes.greedy.distinct)} different games in 200, and γ = 0.9 drops from ${pct(pg.modes.sampled.success)} to ${pct(pg.modes.greedy.success)}.`,
+      `<strong>Which agent varies more depends on the mode.</strong> In the main evaluation DQN varies more than PPO (SD ${dq.modes.greedy.sd.toFixed(2)} vs ${ppoSD.toFixed(2)}). With randomness in both, the order reverses (${dqnEps.toFixed(2)} vs ${ppoSD.toFixed(2)}).`,
+      `<strong>Two DQN settings fail in either mode:</strong> learning rate 2.5e-3 and γ = 0.999 stay below 5% success, so their failure is not an artefact of greedy evaluation.`,
+    ].map(t => `<li><span>${t}</span></li>`).join("");
   })();
 
   // ---------- learning curves ----------
@@ -641,7 +669,7 @@ function render(D) {
       const xl = x0 + 60, xr = x1 - 60;
       text(sv, (xl + xr) / 2, top - 4, a, { "text-anchor": "middle", class: "lab strong" });
       text(sv, xl, H - 10, "B (normal maze)", { "text-anchor": "middle", class: "lab" });
-      text(sv, xr, H - 10, "D (mirrored)", { "text-anchor": "middle", class: "lab" });
+      text(sv, xr, H - 10, "D (unseen maze)", { "text-anchor": "middle", class: "lab" });
       [["B", xl], ["D", xr]].forEach(([s, cx]) => {
         if (!D.random[s]) return;
         el("line", { x1: cx - 26, x2: cx + 26, y1: y(D.random[s].score), y2: y(D.random[s].score), stroke: "var(--ink-3)", "stroke-width": 2 }, sv);
@@ -660,16 +688,11 @@ function render(D) {
   })();
 
   // ---------- sweep ----------
-  const hpLabel = g => {
-    const m = g.match(/^(DQN|PPO)_A_(.+)_([^_]+)$/);
-    const names = { learning_rate: "learning rate", exploration_fraction: "explore fraction", gamma: "γ", ent_coef: "entropy coef", n_epochs: "epochs" };
-    return `${names[m[2]] || m[2]} ${m[3]}`;
-  };
   ["PPO", "DQN"].forEach(a => {
     const base = G(`${a}_A_${MAIN}`, "A");
     const alts = D.groups.filter(g => g.agent === a && g.eval === "A" && g.tag !== MAIN).sort((p, q) => q.success - p.success);
     const rows = [{ g: base, label: "baseline", base: true }, ...alts.map(g => ({ g, label: hpLabel(g.group) }))];
-    const W = 440, rowH = 30, top = 8, left = 118, right = 100, H = top + rows.length * rowH + 26;
+    const W = 440, rowH = 30, top = 8, left = 140, right = 100, H = top + rows.length * rowH + 26;
     const sv = svg(W, H, $(`c-hp-${a.toLowerCase()}`));
     const x = lin(0, 1, left, W - right);
     el("rect", { x: x(base.success_ci[0]), y: top, width: x(base.success_ci[1]) - x(base.success_ci[0]), height: rows.length * rowH, fill: C[a], opacity: .1 }, sv);
@@ -696,6 +719,13 @@ function render(D) {
     });
   });
 
+  (function hpNote() {
+    const hp = D.tests.filter(t => t.kind === "hparam");
+    const t = n => D.tests.find(x => x.name === n);
+    const g9 = t("PPO_A_gamma_0.9"), lr = t("DQN_A_learning_rate_0.0025"), g999 = t("DQN_A_gamma_0.999");
+    $("hp-note").textContent = `Right-hand labels: change in success rate vs the baseline (percentage points) and the Holm-corrected p-value over all ${hp.length} comparisons. PPO with γ = 0.9 has raw p = ${fmtP(g9.p_success)}, ${g9.holm_success.toFixed(2)} after correction. DQN with learning rate 2.5e-3 (${fmt(G("DQN_A_learning_rate_0.0025", "A").score)} points) and γ = 0.999 (${fmt(G("DQN_A_gamma_0.999", "A").score)} points) both have raw p = ${fmtP(lr.p_success)}, ${lr.holm_success.toFixed(2)} after correction. A random agent averages ${fmt(D.random.B.score)} points on B.`;
+  })();
+
   // ---------- full-game duel ----------
   let galS = "A", galPick = "best", rate = 1;
   const strip = (agent, scores, picked) => {
@@ -710,7 +740,7 @@ function render(D) {
   };
   function drawDuel() {
     if (galS === "D") {
-      $("duel").innerHTML = `<div class="empty">No videos for D. We could not rebuild the mirrored-maze environment exactly enough to replay the logged D episodes step for step, so a video here would show a different game from the one that was scored. The D results above come straight from the evaluation logs and are not affected.</div>`;
+      $("duel").innerHTML = `<div class="empty">No videos for D. We could not rebuild the second-maze environment exactly enough to replay the logged D episodes step for step, so a video here would show a different game from the one that was scored. The D results above come straight from the evaluation logs and are not affected.</div>`;
       $("play-both").hidden = true;
       return;
     }
@@ -721,17 +751,22 @@ function render(D) {
       if (!v) return `<div class="empty">No ${a} video for ${galS}.</div>`;
       const pts = v.life_scores.map((s, i) => s - (i ? v.life_scores[i - 1] : 0));
       if (!v.game_over || pts.length < 3) pts.push(v.score - (v.life_scores.at(-1) || 0));
-      // a logged episode that reached 1,000 points ended without losing a life; the model then played on in life 1
-      const loggedWholeLife = v.life_scores.length && v.logged_score === v.life_scores[0];
-      const lifeTag = loggedWholeLife ? " (logged)" : ` (logged to ${fmt(v.logged_score)})`;
-      const lives = pts.map((p, i) => `<span class="life${i === 0 ? " logged" : ""}" title="${i === 0 ? "Life 1 is the logged evaluation episode" : "The model played this life after the logged episode ended"}">life ${i + 1}${i === 0 ? lifeTag : ""}: ${fmt(p)}</span>`).join("");
+      // failed games are logged in full; a success is logged until it reaches 1,000 points, then the model plays on
+      const allLogged = v.logged_len >= v.length;
+      const lostInLog = v.life_scores.filter(s => s < v.logged_score).length;  // lives lost before the log ended
+      const lives = pts.map((p, i) => {
+        const kind = allLogged || i < lostInLog ? "logged" : i === lostInLog ? "partly" : "model";
+        const tag = kind === "logged" ? " (logged)" : kind === "partly" ? ` (logged to ${fmt(v.logged_score)})` : " (model)";
+        const tip = kind === "logged" ? "Replayed from the logged evaluation episode" : kind === "partly" ? "The logged episode ended at 1,000 points during this life; the model played the rest" : "Played by the saved model after the logged episode ended";
+        return `<span class="life${kind !== "model" ? " logged" : ""}" title="${tip}">life ${i + 1}${tag}: ${fmt(p)}</span>`;
+      }).join("");
       return `<figure class="vcard">
         <div class="vcard-head"><h3><i class="sw ${a.toLowerCase()}"></i>${a} <span class="note">${a === "DQN" ? "greedy" : "sampled"}</span></h3><span class="note mono">${v.run.replace("_base_1m", "")} · seed ${v.seed} ep ${v.episode}</span></div>
         <video id="vid-${a}" src="${v.file}" controls muted playsinline preload="metadata" width="320" height="452" aria-label="${a} ${galPick} full game on setting ${galS}"></video>
         <div class="vstats"><span class="big">${fmt(v.score)}</span><span class="sub">points over ${fmt(v.length)} steps${v.game_over ? "" : " (stopped at the step cap)"}<br>the ${galPick} of ${ag.candidates} full games</span></div>
         <div class="lives">${lives}</div>
         ${strip(a, ag.scores, v.score)}
-        ${v.reward_ok ? `<span class="pill yes">life 1 matches the log step for step</span>` : ""}
+        ${v.reward_ok ? `<span class="pill yes">${allLogged ? "whole game" : "logged part"} matches the log step for step</span>` : ""}
       </figure>`;
     }).join("");
     ["DQN", "PPO"].forEach(a => { const el_ = $(`vid-${a}`); if (el_) { el_.defaultPlaybackRate = rate; el_.playbackRate = rate; } });
@@ -747,7 +782,7 @@ function render(D) {
   });
   const va = D.video_agents.filter(a => a.setting !== "D");
   const m = D.replay_match, ok = ["A", "B", "C"].reduce((s_, k) => s_ + (m[k] ? m[k][0] : 0), 0), tot = ["A", "B", "C"].reduce((s_, k) => s_ + (m[k] ? m[k][1] : 0), 0);
-  $("gal-note").textContent = `Each agent is the top seed from the scoreboard. Best, median and worst are picked by full-game score among ${va[0] ? va[0].candidates : 0} games per agent: the first ${va[0] ? va[0].candidates / 4 : 0} logged episodes of each eval seed, each played on to game over. The dot strip under each video shows all of them. While replaying life 1, the model's Q-values or action probabilities matched the logged ones to within ${Math.max(...va.map(a => a.life1_max_score_diff)).toExponential(0)}, so the observation pipeline is the one used in the evaluation. Videos run at 30 frames per second, twice real time. Separately, ${ok} of ${tot} one-life replays on A–C matched the logs exactly.`;
+  $("gal-note").textContent = `Each agent is the top seed from the scoreboard. Best, median and worst are picked by full-game score among ${va[0] ? va[0].candidates : 0} games per agent: the first ${va[0] ? va[0].candidates / 4 : 0} logged episodes of each eval seed, each played on to game over. The dot strip under each video shows all of them. While replaying the logged part, the model's Q-values or action probabilities matched the logged ones to within ${Math.max(...va.map(a => a.life1_max_score_diff)).toExponential(0)}, so the observation pipeline is the one used in the evaluation. Videos run at 30 frames per second, twice real time. Separately, ${ok} of ${tot} replays of logged episodes on A–C matched the logs exactly.`;
 
   // ---------- run explorer ----------
   const allRows = D.runs.flatMap(r => Object.entries(r.evals).map(([s, e]) => ({

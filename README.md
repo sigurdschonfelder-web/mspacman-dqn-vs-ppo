@@ -5,7 +5,8 @@ Results, logs and analysis code for our comparison of DQN and PPO on `ALE/MsPacm
 **Results page:** https://sigurdschonfelder-web.github.io/mspacman-dqn-vs-ppo/
 
 The page covers the headline comparison with statistical tests, score distributions, learning
-curves, the mirrored-maze robustness test, the hyperparameter sweep, full-game replays and a
+curves, the unseen-maze test, the hyperparameter sweep, the same agents in two evaluation modes,
+full-game replays and a
 table of every run. Everything on it is computed from the files in this repository.
 
 ## Experiment in short
@@ -15,7 +16,7 @@ table of every run. Everything on it is computed from the files in this reposito
 | Agents | DQN and PPO (Stable-Baselines3 2.9.2, `CnnPolicy`) |
 | Training | 1,000,000 environment steps per agent, 5 seeds per configuration. PPO uses 8 parallel envs, DQN one |
 | Observation | RGB frames resized to 84×84 (`cv2.INTER_AREA`), 4 frames stacked, so `(12, 84, 84)` |
-| Evaluation episode | One life: ends at the first lost life, at 1,000 points (success) or after 5,000 steps (timeout) |
+| Evaluation episode | A full game of three lives: ends at 1,000 points (success), when the last life is lost (failure) or after 5,000 steps (timeout) |
 | Evaluation set | 200 episodes per agent: 50 back to back on each of env seeds 1000–1003 |
 | Test-time policy | DQN greedy (highest Q-value); PPO samples from its action distribution |
 
@@ -24,7 +25,7 @@ table of every run. Everything on it is computed from the files in this reposito
 | A | 0.00 | 0 | normal |
 | B | 0.25 | 0 | normal |
 | C | 0.25 | 0.01 (rewards clipped to ±1 in training) | normal |
-| D | 0.25 | 0 | vertically mirrored, UP/DOWN swapped (evaluation only, B agents) |
+| D | 0.25 | 0 | the game's second maze layout (evaluation only, B agents) |
 
 The hyperparameter sweep runs on setting A, changing one hyperparameter at a time.
 
@@ -40,12 +41,15 @@ runs/
     summary.csv       per-configuration summary
     random_B.json     random-agent baseline on B (and random_D.json on D)
   sweep/              hyperparameter sweep on A (+ base_logged: PPO baseline rerun with SB3 logging)
-    part3_summary.csv per-configuration summary of the sweep
-    diagnostic/       DQN on A evaluated with epsilon 0.01 and 0.05 instead of greedy
+    part3_summary.csv per-configuration summary of the sweep (6 DQN and 8 PPO variants)
+    diagnostic/       default DQN agents on A evaluated with epsilon 0.01 and 0.05 instead of greedy
+    eval_modes/       every sweep agent evaluated in the other mode: DQN with epsilon 0.05, PPO greedy
+    part3_eval_modes_dqn.csv, part3_eval_modes_ppo.csv
+                      per-configuration summary of both evaluation modes
 gifs/                 one-life replays (best/median/worst per run and eval setting), see gifs/index.html
 full_games/           full three-life games (MP4) and manifest.json, made by make_full_games.py
 make_run_gifs.py      replays logged episodes from their traces and writes GIFs
-make_full_games.py    plays full games: logged life 1, then the saved model plays on
+make_full_games.py    replays logged games; a success's log ends at 1,000 points, then the model plays on
 build_site.py         computes all statistics and writes docs/data.json
 download_models.py    downloads the trained models from the release
 ```
@@ -68,7 +72,7 @@ download_models.py    downloads the trained models from the release
 
 ## Models
 
-The trained models (1.9 GB) are not in the git history. They are attached to the
+The 105 trained models (2.7 GB) are not in the git history. They are attached to the
 [`models-v1` release](https://github.com/sigurdschonfelder-web/mspacman-dqn-vs-ppo/releases/tag/models-v1)
 as one zip per run, plus `snapshots.zip` with policy snapshots at 0, 100k, 250k and 500k steps
 for the seed-0 runs. `download_models.py` puts them in place:
@@ -105,11 +109,13 @@ To preview the page locally: `python -m http.server -d docs` and open http://loc
 ## Checks and known limits
 
 - Replaying the logged actions reproduces every reward of every logged episode on A, B and C
-  (255 of 255 replays). For full games, the model's Q-values or action probabilities on life 1
+  (315 of 315 replays). For full games, the model's Q-values or action probabilities on the logged part
   match the logged ones to within 3e-5, so the observation pipeline is the one used in the evaluation.
-- Setting D cannot be replayed exactly with the mirrored-maze wrapper we have, so there are no
-  D videos and the D GIFs are flagged as not matching. The D results come straight from the logs.
-- In full-game videos only life 1 is a logged evaluation episode. Lives 2 and 3 are the same model
-  playing on; they illustrate behaviour and are not part of the statistics.
+- Setting D uses the game's second maze layout. We could not rebuild that environment exactly
+  enough to replay the logged D episodes, so there are no D videos and the D GIFs are flagged as
+  not matching. The D results come straight from the logs.
+- Failed games are logged to game over, so their videos are logged play throughout. A success is
+  logged until it reaches 1,000 points; after that the same model plays on to game over. That part
+  illustrates behaviour and is not part of the statistics.
 - The five `base_logged` PPO runs are a rerun of the A baseline with logging switched on. They
   reproduce the original evaluation scores exactly, so the page counts them once.

@@ -1,0 +1,18 @@
+{
+  "run": "A_dqn_seed3_learning_rate_2.5e-05",
+  "algo": "dqn",
+  "train_setting": "A",
+  "eval_setting": "A",
+  "policy": "greedy",
+  "seed": 3,
+  "tag": "learning_rate_2.5e-05",
+  "interactions": 1000000,
+  "runtime_train_s": 2309.0,
+  "episodes": 200,
+  "success_rate": 0.26,
+  "failure_rate": 0.74,
+  "timeout_rate": 0.0,
+  "mean_return": 835.0,
+  "len_success": 780.8076923076923,
+  "len_failure": 575.8581081081081
+}

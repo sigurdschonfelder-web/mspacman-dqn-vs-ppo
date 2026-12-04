@@ -1,0 +1,12 @@
+{
+  "run": "A_dqn_seed3_gamma_0.9",
+  "mode": "eps0.05",
+  "distinct_games": 180,
+  "episodes": 200,
+  "success_rate": 0.795,
+  "failure_rate": 0.205,
+  "timeout_rate": 0.0,
+  "mean_return": 985.1,
+  "len_success": 366.60377358490564,
+  "len_failure": 560.3414634146342
+}

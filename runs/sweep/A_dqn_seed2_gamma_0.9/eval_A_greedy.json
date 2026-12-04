@@ -1,0 +1,18 @@
+{
+  "run": "A_dqn_seed2_gamma_0.9",
+  "algo": "dqn",
+  "train_setting": "A",
+  "eval_setting": "A",
+  "policy": "greedy",
+  "seed": 2,
+  "tag": "gamma_0.9",
+  "interactions": 1000000,
+  "runtime_train_s": 2317.2,
+  "episodes": 200,
+  "success_rate": 0.575,
+  "failure_rate": 0.425,
+  "timeout_rate": 0.0,
+  "mean_return": 891.5,
+  "len_success": 350.60869565217394,
+  "len_failure": 507.5176470588235
+}

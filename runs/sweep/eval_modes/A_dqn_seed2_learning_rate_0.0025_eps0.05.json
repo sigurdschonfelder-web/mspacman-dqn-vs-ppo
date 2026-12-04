@@ -1,0 +1,12 @@
+{
+  "run": "A_dqn_seed2_learning_rate_0.0025",
+  "mode": "eps0.05",
+  "distinct_games": 189,
+  "episodes": 200,
+  "success_rate": 0.015,
+  "failure_rate": 0.985,
+  "timeout_rate": 0.0,
+  "mean_return": 384.65,
+  "len_success": 446.3333333333333,
+  "len_failure": 488.06598984771574
+}

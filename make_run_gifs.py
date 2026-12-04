@@ -50,7 +50,9 @@ END_HOLD_MS = 1500
 
 
 # Trace format: eval env settings (the run's config only stores its own training setting).
-# D is the B agent on a vertically flipped maze, with UP/DOWN actions swapped to match.
+# D is the B agent on the game's second maze layout. How the evaluation selected that maze is not
+# known here, so the D entry below is only a placeholder and D replays do not match the logs
+# (episodes.csv flags them). A, B and C replay exactly.
 TRACE_SETTINGS = {
     "A": {"sticky": 0.0, "flip": False},
     "B": {"sticky": 0.25, "flip": False},

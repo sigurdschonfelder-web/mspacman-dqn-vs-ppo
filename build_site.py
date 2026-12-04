@@ -203,6 +203,35 @@ def main():
                 row[f"eps{eps}"] = {k: s[k] for k in ("success", "mean", "distinct")}
         diagnostic.append(row)
 
+    # ---- the same agents in two evaluation modes (setting A) ----
+    # DQN: greedy (as in the main evaluation) vs epsilon = 0.05. PPO: sampled (as in the main evaluation) vs greedy.
+    em_dir = next(EXTRACTED.rglob("eval_modes"), None)
+
+    def mode_stats(xs):
+        succ = [x["success"] for x in xs]
+        return {"seed_success": succ, "success": round(statistics.mean(succ), 3),
+                "sd": round(statistics.stdev(succ), 3), "score": round(statistics.mean(x["mean"] for x in xs), 1),
+                "distinct": round(statistics.mean(x["distinct"] for x in xs), 1)}
+
+    eval_modes = []
+    for g in (x for x in group_stats if x["train"] == "A" and x["eval"] == "A"):
+        rs = [r for r in runs if r["group"] == g["group"]]
+        primary_mode, other_mode = ("greedy", "eps0.05") if g["agent"] == "DQN" else ("sampled", "greedy")
+        other = []
+        for r in rs:
+            p = (diag_dir / f'{r["name"]}_eps0.05.csv' if g["agent"] == "DQN" and g["tag"] == MAIN_TAG
+                 else em_dir / f'{r["name"]}_{other_mode}.csv' if em_dir else None)
+            if p is None or not p.exists():
+                break
+            s = summarize(read_rows(p))
+            other.append({k: s[k] for k in ("success", "mean", "distinct")})
+        if len(other) != len(rs):
+            continue
+        primary = [{k: r["evals"]["A"][k] for k in ("success", "mean", "distinct")} for r in rs]
+        eval_modes.append({"group": g["group"], "agent": g["agent"], "tag": g["tag"],
+                           "primary": primary_mode, "other": other_mode,
+                           "modes": {primary_mode: mode_stats(primary), other_mode: mode_stats(other)}})
+
     random_baseline = {}
     for p in EXTRACTED.rglob("random_*.json"):
         j = json.loads(p.read_text())
@@ -232,7 +261,7 @@ def main():
             ev.pop("scores")
 
     data = {"runs": runs, "groups": group_stats, "tests": tests, "diagnostic": diagnostic,
-            "random": random_baseline, "reproduced": reproduced, "videos": videos,
+            "random": random_baseline, "reproduced": reproduced, "videos": videos, "eval_modes": eval_modes,
             "video_agents": video_agents, "replay_match": {k: v for k, v in sorted(match.items())},
             "n_episodes_total": sum(len(ev["outcomes"]) for r in runs for ev in r["evals"].values())}
     OUT.write_text(json.dumps(data, separators=(",", ":")))

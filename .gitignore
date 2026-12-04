@@ -9,3 +9,6 @@ __pycache__/
 .DS_Store
 */_extracted/
 .venv/
+
+# local analysis drafts, not part of the report
+analysis/

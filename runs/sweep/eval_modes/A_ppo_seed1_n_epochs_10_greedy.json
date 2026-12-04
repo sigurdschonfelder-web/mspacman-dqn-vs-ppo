@@ -1,0 +1,12 @@
+{
+  "run": "A_ppo_seed1_n_epochs_10",
+  "mode": "greedy",
+  "distinct_games": 22,
+  "episodes": 200,
+  "success_rate": 0.575,
+  "failure_rate": 0.425,
+  "timeout_rate": 0.0,
+  "mean_return": 936.25,
+  "len_success": 314.76521739130436,
+  "len_failure": 1196.835294117647
+}
