@@ -83,6 +83,9 @@ python download_models.py B_ppo_seed0_base_1m   # one run
 python download_models.py --snapshots           # also the snapshots
 ```
 
+On macOS with the python.org installer, downloads may fail with `CERTIFICATE_VERIFY_FAILED`.
+Install `certifi` (`pip install certifi`) or run `uv run --with certifi python download_models.py`.
+
 ## Reproducing the page
 
 Python 3.12. The pinned OpenCV version has a prebuilt wheel; newer ones may try to compile.
